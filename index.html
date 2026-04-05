@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Color Scheme</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { background:#0a0a14; font-family:'Courier New',monospace; overflow:hidden; width:100vw; height:100vh; touch-action:none; }
+#gameContainer { width:100vw; height:100vh; position:relative; overflow:hidden; }
+canvas { display:block; width:100%; height:100%; }
+#ui { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+#scorePanel { position:absolute; top:14px; left:14px; color:#fff; font-size:15px; font-weight:bold; letter-spacing:1px; text-shadow:0 0 8px rgba(255,255,255,0.4); }
+#levelBadge { position:absolute; top:14px; right:14px; color:#fff; font-size:13px; text-align:right; letter-spacing:1px; text-shadow:0 0 8px rgba(255,255,255,0.4); }
+#hpBar { position:absolute; top:40px; left:14px; display:flex; gap:4px; align-items:center; }
+#absorbBar { position:absolute; top:60px; left:14px; font-size:11px; color:rgba(255,255,255,0.55); letter-spacing:1px; }
+#colorIndicator { position:absolute; bottom:175px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:7px 16px; pointer-events:none; }
+#currentColorDot { width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,0.5); transition:background 0.1s; }
+#currentColorLabel { font-size:11px; color:rgba(255,255,255,0.7); letter-spacing:2px; }
+#muteBtn { position:absolute; top:14px; left:50%; transform:translateX(-50%); pointer-events:all; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.2); border-radius:20px; color:rgba(255,255,255,0.6); font-family:'Courier New',monospace; font-size:11px; letter-spacing:2px; padding:5px 14px; cursor:pointer; transition:background 0.15s; }
+#muteBtn:hover { background:rgba(255,255,255,0.15); }
+
+/* ── Touch Controls ── */
+#touchControls { position:absolute; bottom:0; left:0; width:100%; height:165px; display:none; background:linear-gradient(transparent,rgba(0,0,0,0.55)); }
+#joystickZone { position:absolute; bottom:20px; left:24px; width:130px; height:130px; }
+#joystickBase { position:absolute; inset:0; border-radius:50%; background:rgba(255,255,255,0.07); border:1.5px solid rgba(255,255,255,0.2); }
+#joystickThumb { position:absolute; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,0.25); border:2px solid rgba(255,255,255,0.55); left:40px; top:40px; }
+#colorBtns { position:absolute; bottom:20px; right:24px; display:flex; gap:14px; }
+.tcBtn { width:74px; height:74px; border-radius:50%; border:2.5px solid rgba(255,255,255,0.3); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:19px; font-weight:bold; color:#fff; letter-spacing:1px; user-select:none; cursor:pointer; -webkit-user-select:none; }
+.tcBtn span { font-size:9px; letter-spacing:2px; opacity:0.6; margin-top:2px; }
+.tcBtn.active { filter:brightness(1.4); transform:scale(0.91); }
+#tcR { background:rgba(220,50,47,0.38); border-color:rgba(220,50,47,0.75); }
+#tcY { background:rgba(220,180,20,0.38); border-color:rgba(220,180,20,0.75); }
+#tcB { background:rgba(41,128,185,0.38); border-color:rgba(41,128,185,0.75); }
+
+/* ── Desktop key hints ── */
+#keyHints { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
+.keyHint { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.keyBox { width:38px; height:34px; border:1.5px solid rgba(255,255,255,0.25); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:bold; color:#fff; background:rgba(255,255,255,0.07); transition:background 0.08s,border-color 0.08s; }
+.keyBox.active { border-color:rgba(255,255,255,0.8); background:rgba(255,255,255,0.2); }
+.keyLabel { font-size:9px; color:rgba(255,255,255,0.4); letter-spacing:1px; }
+.keyDivider { width:1px; height:30px; background:rgba(255,255,255,0.1); margin:0 4px; }
+
+/* ── Overlays ── */
+#msgOverlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,18,0.9); color:#fff; backdrop-filter:blur(4px); }
+#msgOverlay h1 { font-size:clamp(26px,6vw,42px); font-weight:bold; letter-spacing:6px; text-transform:uppercase; margin-bottom:6px; text-shadow:0 0 30px rgba(255,255,255,0.3); }
+#msgOverlay .sub { font-size:11px; letter-spacing:4px; color:rgba(255,255,255,0.4); margin-bottom:26px; }
+#msgOverlay .instructions { max-width:400px; text-align:center; margin-bottom:26px; border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:16px 22px; background:rgba(255,255,255,0.03); }
+#msgOverlay .instructions p { font-size:13px; color:rgba(255,255,255,0.65); margin-bottom:8px; line-height:1.7; }
+#msgOverlay .instructions p:last-child { margin-bottom:0; }
+#msgOverlay .mix { font-size:12px; color:rgba(255,255,255,0.4); margin-top:4px; }
+.startBtn { padding:12px 44px; border-radius:8px; border:1.5px solid rgba(255,255,255,0.4); background:transparent; color:#fff; font-family:'Courier New',monospace; font-size:14px; letter-spacing:3px; cursor:pointer; text-transform:uppercase; transition:background 0.15s,border-color 0.15s; }
+.startBtn:hover { background:rgba(255,255,255,0.1); border-color:#fff; }
+#flashOverlay { position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 0.08s; }
+#levelUpBanner { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#fff; font-size:clamp(13px,4vw,22px); letter-spacing:6px; text-transform:uppercase; font-weight:bold; pointer-events:none; opacity:0; text-shadow:0 0 20px rgba(255,255,255,0.6); transition:opacity 0.3s; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gc"></canvas>
+  <div id="ui">
+    <div id="scorePanel">SCORE &nbsp;<span id="scoreVal">0</span></div>
+    <div id="levelBadge">LEVEL <span id="lvlVal">1</span><br><span id="lvlName" style="font-size:10px;opacity:.5;letter-spacing:2px;">PRIMARY COLORS</span></div>
+    <div id="hpBar"><span style="font-size:11px;color:rgba(255,255,255,0.5);margin-right:4px;letter-spacing:1px;">HP</span></div>
+    <div id="absorbBar">ABSORB &nbsp;<span id="absorbVal">0</span> / <span id="absorbNeed">5</span></div>
+    <button id="muteBtn">♪ MUSIC ON</button>
+    <div id="colorIndicator">
+      <div id="currentColorDot"></div>
+      <div id="currentColorLabel">WHITE</div>
+    </div>
+    <div id="keyHints">
+      <div class="keyHint"><div class="keyBox" id="kq" style="color:#e74c3c;border-color:rgba(231,76,60,0.4);">Q</div><div class="keyLabel" style="color:rgba(231,76,60,0.6);">RED</div></div>
+      <div class="keyHint"><div class="keyBox" id="kw" style="color:#f1c40f;border-color:rgba(241,196,15,0.4);">W</div><div class="keyLabel" style="color:rgba(241,196,15,0.6);">YEL</div></div>
+      <div class="keyHint"><div class="keyBox" id="ke" style="color:#3498db;border-color:rgba(52,152,219,0.4);">E</div><div class="keyLabel" style="color:rgba(52,152,219,0.6);">BLUE</div></div>
+      <div class="keyDivider"></div>
+      <div class="keyHint"><div class="keyBox" id="ku">▲</div><div class="keyLabel">UP</div></div>
+      <div class="keyHint" style="flex-direction:row;gap:4px;align-items:flex-end;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;"><div class="keyBox" id="kl">◀</div><div class="keyLabel">LEFT</div></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;"><div class="keyBox" id="kd">▼</div><div class="keyLabel">DOWN</div></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;"><div class="keyBox" id="kr">▶</div><div class="keyLabel">RIGHT</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Touch controls: joystick left, color buttons right -->
+  <div id="touchControls">
+    <div id="joystickZone">
+      <div id="joystickBase"></div>
+      <div id="joystickThumb"></div>
+    </div>
+    <div id="colorBtns">
+      <div class="tcBtn" id="tcR">Q<span>RED</span></div>
+      <div class="tcBtn" id="tcY">W<span>YEL</span></div>
+      <div class="tcBtn" id="tcB">E<span>BLU</span></div>
+    </div>
+  </div>
+
+  <div id="flashOverlay"></div>
+  <div id="levelUpBanner"></div>
+
+  <div id="msgOverlay">
+    <h1>Color Scheme</h1>
+    <div class="sub">CAMOUFLAGE TO SURVIVE</div>
+    <div class="instructions">
+      <p>Match your color to absorb enemies.<br>Wrong color = shrink. Zero HP = game over.</p>
+      <p><strong>Q</strong> = Red &nbsp;|&nbsp; <strong>W</strong> = Yellow &nbsp;|&nbsp; <strong>E</strong> = Blue<br>Hold two to mix colors.</p>
+      <div class="mix">Q+W = Orange &nbsp;|&nbsp; Q+E = Purple &nbsp;|&nbsp; W+E = Green</div>
+      <p>Arrow keys / joystick to move.</p>
+    </div>
+    <button class="startBtn" id="startBtn">PLAY</button>
+  </div>
+</div>
+
+<script>
+/* ── Canvas ── */
+const canvas=document.getElementById('gc'),ctx=canvas.getContext('2d'),container=document.getElementById('gameContainer');
+function resize(){canvas.width=container.clientWidth;canvas.height=container.clientHeight;}
+resize(); window.addEventListener('resize',resize);
+
+/* ══════════════════════════════════════════
+   WEB AUDIO — procedural chiptune music
+══════════════════════════════════════════ */
+let AC=null,musicMuted=false,musicRunning=false;
+let nextBeat=0,beatLen=0.34,beatTick=0,patTick=0;
+
+// Pentatonic-ish scale in Hz
+const SCALE=[130.81,146.83,164.81,196.00,220.00,246.94,261.63,293.66,329.63,392.00,440.00,493.88,523.25,587.33,659.25];
+const PATS=[
+  [0,4,7,11,0,4,7,11,2,5,9,12,2,5,9,12],
+  [0,7,4,9,2,9,5,11,0,7,4,9,5,12,9,14],
+  [0,2,4,7,0,4,7,11,2,4,7,9,0,4,7,9],
+  [7,4,2,0,9,5,2,0,11,7,4,2,9,7,4,0],
+];
+
+function ensureAC(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();}
+
+function tone(freq,type,vol,t0,dur,dest){
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(dest);
+  o.start(t0);o.stop(t0+dur+0.05);
+}
+
+function noise(vol,t0,dur,hpFreq,dest){
+  const n=AC.sampleRate*dur|0,buf=AC.createBuffer(1,n,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const src=AC.createBufferSource(),hp=AC.createBiquadFilter(),g=AC.createGain();
+  hp.type='highpass';hp.frequency.value=hpFreq;
+  g.gain.value=vol;
+  src.buffer=buf;src.connect(hp);hp.connect(g);g.connect(dest);
+  src.start(t0);src.stop(t0+dur+0.02);
+}
+
+function scheduleBeat(t){
+  if(!AC||musicMuted)return;
+  const master=AC.createGain();master.gain.value=0.26;master.connect(AC.destination);
+  const beat=beatTick%16;
+  const noteIdx=PATS[patTick%PATS.length][beat%16];
+  const f=SCALE[noteIdx%SCALE.length];
+
+  // Bass kick every 4 beats
+  if(beat%4===0){
+    tone(f*0.5,'sine',0.55,t,0.30,master);
+    tone(f*0.5,'triangle',0.12,t,0.25,master);
+  }
+  // Sub bass every 2
+  if(beat%2===0) tone(f,'triangle',0.14,t,0.18,master);
+  // Melody arp
+  const af=SCALE[(noteIdx+(beat%5))%SCALE.length];
+  tone(af*2,'square',0.045,t,0.11,master);
+  // Lead on offbeats
+  if(beat%4===2) tone(f*1.5,'sawtooth',0.07,t,0.14,master);
+  // Hi-hat
+  noise(beat%2===0?0.10:0.05,t,0.04,7000,AC.destination);
+  // Snare on 2 & 6
+  if(beat===4||beat===12) noise(0.18,t,0.08,2000,AC.destination);
+
+  beatTick++;
+  if(beatTick%64===0)patTick++;
+}
+
+function musicLoop(){
+  if(!musicRunning)return;
+  while(nextBeat<AC.currentTime+0.12){scheduleBeat(nextBeat);nextBeat+=beatLen;}
+  setTimeout(musicLoop,20);
+}
+
+function startMusic(){
+  ensureAC();
+  if(AC.state==='suspended')AC.resume();
+  if(musicRunning)return;
+  musicRunning=true;beatTick=0;patTick=0;
+  nextBeat=AC.currentTime+0.1;
+  musicLoop();
+}
+function stopMusic(){musicRunning=false;}
+
+// SFX
+function sfxAbsorb(colorName){
+  if(!AC||musicMuted)return;
+  ensureAC();
+  const fmap={red:440,yellow:554,blue:330,purple:392,orange:493,green:370,white:523};
+  const f=fmap[colorName]||440,g=AC.createGain();
+  g.gain.setValueAtTime(0.28,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.3);
+  g.connect(AC.destination);
+  const o=AC.createOscillator();o.type='sine';
+  o.frequency.setValueAtTime(f,AC.currentTime);
+  o.frequency.exponentialRampToValueAtTime(f*1.6,AC.currentTime+0.2);
+  o.connect(g);o.start();o.stop(AC.currentTime+0.32);
+}
+function sfxHit(){
+  if(!AC||musicMuted)return;
+  ensureAC();
+  const g=AC.createGain();
+  g.gain.setValueAtTime(0.35,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.22);
+  g.connect(AC.destination);
+  const o=AC.createOscillator();o.type='sawtooth';
+  o.frequency.setValueAtTime(110,AC.currentTime);
+  o.frequency.exponentialRampToValueAtTime(55,AC.currentTime+0.22);
+  o.connect(g);o.start();o.stop(AC.currentTime+0.24);
+}
+function sfxLevelUp(){
+  if(!AC||musicMuted)return;
+  ensureAC();
+  [523,659,784,1047].forEach((f,i)=>{
+    const g=AC.createGain(),t=AC.currentTime+i*0.1;
+    g.gain.setValueAtTime(0.18,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
+    g.connect(AC.destination);
+    const o=AC.createOscillator();o.type='sine';o.frequency.value=f;
+    o.connect(g);o.start(t);o.stop(t+0.25);
+  });
+}
+
+document.getElementById('muteBtn').onclick=()=>{
+  ensureAC();
+  musicMuted=!musicMuted;
+  document.getElementById('muteBtn').textContent=musicMuted?'♪ MUSIC OFF':'♪ MUSIC ON';
+  if(!musicMuted&&state==='play')startMusic();
+  else if(musicMuted)stopMusic();
+};
+
+/* ══════════════════════════════════════════
+   GAME DATA
+══════════════════════════════════════════ */
+const COLORS={red:{r:220,g:50,b:47},yellow:{r:220,g:180,b:20},blue:{r:41,g:128,b:185},purple:{r:142,g:68,b:173},orange:{r:211,g:84,b:0},green:{r:39,g:174,b:96},white:{r:255,g:255,b:255}};
+const CNAMES={red:'RED',yellow:'YELLOW',blue:'BLUE',purple:'PURPLE',orange:'ORANGE',green:'GREEN',white:'WHITE'};
+function rgb(c){return`rgb(${c.r},${c.g},${c.b})`;}
+
+const LEVELS=[
+  {name:'PRIMARY COLORS',speed:1.4,enemies:['red','yellow','blue'],shapes:['triangle'],bg:0,need:5},
+  {name:'ARTISTIC WORLD',speed:1.6,enemies:['red','yellow','blue'],shapes:['triangle'],bg:1,need:7},
+  {name:'SPEED UP',speed:2.2,enemies:['red','yellow','blue'],shapes:['triangle'],bg:1,need:8},
+  {name:'MIXED COLORS',speed:2.2,enemies:['red','yellow','blue','purple','orange','green'],shapes:['triangle'],bg:1,need:10},
+  {name:'NEW SHAPES',speed:2.4,enemies:['red','yellow','blue','purple','orange','green'],shapes:['triangle','square','star','diamond'],bg:1,need:12},
+  {name:'MAX SPEED',speed:3.2,enemies:['red','yellow','blue','purple','orange','green'],shapes:['triangle','square','star','diamond'],bg:1,need:999},
+];
+
+let state='menu',score=0,hp=15,level=0,absorb=0,playerR=22;
+let enemies=[],particles=[],bgTiles=[];
+let frameId,lastTime=0,enemyTimer=0,enemyInterval=2.2,scrollX=0;
+let keysDown={};
+const player={x:0,y:0};
+const KEY_ELS={q:'kq',w:'kw',e:'ke',ArrowUp:'ku',ArrowLeft:'kl',ArrowDown:'kd',ArrowRight:'kr'};
+
+/* ══════════════════════════════════════════
+   TOUCH / VIRTUAL JOYSTICK
+══════════════════════════════════════════ */
+let joyMove={x:0,y:0},joyActive=false,joyTouchId=null,joyOrigin={x:0,y:0};
+const JOYZONE=document.getElementById('joystickZone');
+const JOYTHUMB=document.getElementById('joystickThumb');
+const JRAD=40;
+
+function isTouchDevice(){return'ontouchstart'in window||navigator.maxTouchPoints>0;}
+
+function updateThumb(cx,cy){
+  const dx=cx-joyOrigin.x,dy=cy-joyOrigin.y;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  const cl=Math.min(dist,JRAD);
+  const a=Math.atan2(dy,dx);
+  const factor=Math.min(dist/JRAD,1);
+  joyMove={x:Math.cos(a)*factor,y:Math.sin(a)*factor};
+  JOYTHUMB.style.left=(40+Math.cos(a)*cl)+'px';
+  JOYTHUMB.style.top=(40+Math.sin(a)*cl)+'px';
+}
+
+function setupTouch(){
+  if(!isTouchDevice())return;
+  document.getElementById('touchControls').style.display='block';
+  document.getElementById('keyHints').style.display='none';
+
+  JOYZONE.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    const t=e.changedTouches[0];
+    const r=JOYZONE.getBoundingClientRect();
+    joyTouchId=t.identifier;joyActive=true;
+    joyOrigin={x:r.left+r.width/2,y:r.top+r.height/2};
+    updateThumb(t.clientX,t.clientY);
+  },{passive:false});
+
+  document.addEventListener('touchmove',e=>{
+    if(!joyActive)return;
+    for(const t of e.changedTouches){if(t.identifier===joyTouchId){e.preventDefault();updateThumb(t.clientX,t.clientY);break;}}
+  },{passive:false});
+
+  const resetJoy=e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier===joyTouchId){
+        joyActive=false;joyTouchId=null;joyMove={x:0,y:0};
+        JOYTHUMB.style.left='40px';JOYTHUMB.style.top='40px';break;
+      }
+    }
+  };
+  document.addEventListener('touchend',resetJoy);
+  document.addEventListener('touchcancel',resetJoy);
+
+  // Color buttons
+  [['tcR','q'],['tcY','w'],['tcB','e']].forEach(([id,k])=>{
+    const el=document.getElementById(id);
+    el.addEventListener('touchstart',e=>{
+      e.preventDefault();e.stopPropagation();
+      keysDown[k]=true;el.classList.add('active');
+      const ki=document.getElementById(KEY_ELS[k]);if(ki)ki.classList.add('active');
+    },{passive:false});
+    const up=e=>{
+      e.preventDefault();
+      keysDown[k]=false;el.classList.remove('active');
+      const ki=document.getElementById(KEY_ELS[k]);if(ki)ki.classList.remove('active');
+    };
+    el.addEventListener('touchend',up,{passive:false});
+    el.addEventListener('touchcancel',up,{passive:false});
+  });
+}
+
+/* ══════════════════════════════════════════
+   BACKGROUND
+══════════════════════════════════════════ */
+function initBg(){
+  bgTiles=[];
+  const cols=Math.ceil(canvas.width/70)+5,rows=Math.ceil(canvas.height/70)+4;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)
+    bgTiles.push({ox:i*70,y:j*70-35,w:50+Math.random()*30,h:50+Math.random()*30,hue:Math.random()*360,sat:35+Math.random()*35,lit:14+Math.random()*18,sh:Math.floor(Math.random()*4)});
+}
+
+function drawBg(artistic){
+  if(!artistic){
+    ctx.fillStyle='#090913';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='rgba(255,255,255,0.035)';ctx.lineWidth=0.5;
+    for(let x=0;x<canvas.width;x+=70){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+    for(let y=0;y<canvas.height;y+=70){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+    return;
+  }
+  ctx.fillStyle='#07070f';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const spd=LEVELS[level].speed*0.35;
+  bgTiles.forEach(t=>{
+    const tx=((t.ox-scrollX*spd)%(canvas.width+200)+canvas.width+200)%(canvas.width+200)-70;
+    ctx.fillStyle=`hsl(${t.hue},${t.sat}%,${t.lit}%)`;
+    ctx.strokeStyle=`hsl(${t.hue},${t.sat+10}%,${t.lit+10}%)`;
+    ctx.lineWidth=0.6;ctx.beginPath();
+    if(t.sh===0){ctx.moveTo(tx,t.y);ctx.lineTo(tx+t.w,t.y+t.h*0.3);ctx.lineTo(tx+t.w*0.8,t.y+t.h);ctx.lineTo(tx+t.w*0.1,t.y+t.h*0.9);ctx.lineTo(tx-t.w*0.1,t.y+t.h*0.5);}
+    else if(t.sh===1){ctx.rect(tx,t.y,t.w,t.h);}
+    else if(t.sh===2){ctx.moveTo(tx+t.w*0.5,t.y);ctx.lineTo(tx+t.w,t.y+t.h*0.4);ctx.lineTo(tx+t.w*0.8,t.y+t.h);ctx.lineTo(tx+t.w*0.2,t.y+t.h);ctx.lineTo(tx,t.y+t.h*0.4);}
+    else{ctx.moveTo(tx+t.w*0.5,t.y);ctx.lineTo(tx+t.w,t.y+t.h*0.5);ctx.lineTo(tx+t.w*0.5,t.y+t.h);ctx.lineTo(tx,t.y+t.h*0.5);}
+    ctx.closePath();ctx.fill();ctx.stroke();
+  });
+}
+
+/* ══════════════════════════════════════════
+   PLAYER + ENEMIES
+══════════════════════════════════════════ */
+function getPlayerColor(){
+  const q=keysDown['q']||keysDown['Q'],w=keysDown['w']||keysDown['W'],e=keysDown['e']||keysDown['E'];
+  if(q&&w&&e)return'white';
+  if(q&&w)return'orange';if(q&&e)return'purple';if(w&&e)return'green';
+  if(q)return'red';if(w)return'yellow';if(e)return'blue';
+  return'white';
+}
+
+function drawPlayer(pc){
+  const c=COLORS[pc];
+  ctx.save();
+  ctx.beginPath();ctx.arc(player.x,player.y,playerR,0,Math.PI*2);
+  ctx.fillStyle=rgb(c);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=1.8;ctx.stroke();
+  if(pc!=='white'){
+    ctx.beginPath();ctx.arc(player.x,player.y,playerR+4,0,Math.PI*2);
+    ctx.strokeStyle=`rgba(${c.r},${c.g},${c.b},0.25)`;ctx.lineWidth=3;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function shapePath(x,y,sh,s){
+  ctx.beginPath();
+  if(sh==='triangle'){for(let i=0;i<3;i++){const a=(i/3)*Math.PI*2-Math.PI/2;i===0?ctx.moveTo(x+Math.cos(a)*s,y+Math.sin(a)*s):ctx.lineTo(x+Math.cos(a)*s,y+Math.sin(a)*s);}}
+  else if(sh==='square'){ctx.rect(x-s*0.78,y-s*0.78,s*1.56,s*1.56);}
+  else if(sh==='star'){for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2-Math.PI/2,r=i%2===0?s:s*0.44;i===0?ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}}
+  else{ctx.moveTo(x,y-s);ctx.lineTo(x+s*0.65,y);ctx.lineTo(x,y+s);ctx.lineTo(x-s*0.65,y);}
+  ctx.closePath();
+}
+
+function drawEnemy(e){
+  const c=COLORS[e.color];
+  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle);
+  shapePath(0,0,e.sh,e.size);
+  ctx.fillStyle=rgb(c);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.font=`bold ${Math.max(9,e.size*0.52)}px 'Courier New'`;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.hp,e.x,e.y);
+}
+
+function drawParticles(){
+  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});
+  ctx.globalAlpha=1;
+}
+
+function spawnEnemy(){
+  const lv=LEVELS[level];
+  const color=lv.enemies[Math.floor(Math.random()*lv.enemies.length)];
+  const sh=lv.shapes[Math.floor(Math.random()*lv.shapes.length)];
+  const pts=sh==='triangle'?3:sh==='square'?4:sh==='star'?5:4;
+  const side=Math.random()<0.65?'right':(Math.random()<0.5?'top':'bottom');
+  const spd=lv.speed*(0.85+Math.random()*0.45);
+  let x,y,vx,vy;
+  if(side==='right'){x=canvas.width+44;y=canvas.height*(0.12+Math.random()*0.72);const a=Math.PI+(Math.random()-0.5)*0.75;vx=Math.cos(a)*spd;vy=Math.sin(a)*spd;}
+  else if(side==='top'){x=canvas.width*(0.15+Math.random()*0.7);y=-44;vx=(Math.random()-0.5)*spd*0.5;vy=spd*0.85;}
+  else{x=canvas.width*(0.15+Math.random()*0.7);y=canvas.height+44;vx=(Math.random()-0.5)*spd*0.5;vy=-spd*0.85;}
+  enemies.push({x,y,vx,vy,color,sh,hp:pts,size:16+pts*3.5,angle:0,angV:(Math.random()-0.5)*0.045});
+}
+
+function burst(x,y,cn,n){
+  const c=COLORS[cn];
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*4;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:2+Math.random()*4,color:rgb(c),life:1});}
+}
+
+function flash(r,g,b,a=0.35){
+  const el=document.getElementById('flashOverlay');
+  el.style.background=`rgba(${r},${g},${b},${a})`;el.style.opacity='1';
+  setTimeout(()=>el.style.opacity='0',120);
+}
+
+function showBanner(txt){
+  const b=document.getElementById('levelUpBanner');
+  b.textContent=txt;b.style.opacity='1';
+  setTimeout(()=>b.style.opacity='0',1900);
+}
+
+function checkCollisions(pc){
+  for(let i=enemies.length-1;i>=0;i--){
+    const e=enemies[i];
+    const dx=player.x-e.x,dy=player.y-e.y;
+    if(Math.sqrt(dx*dx+dy*dy)<playerR+e.size*0.68){
+      if(pc===e.color){
+        score+=e.hp;absorb++;playerR=Math.min(42,playerR+1.8);
+        burst(e.x,e.y,e.color,20);
+        flash(COLORS[e.color].r,COLORS[e.color].g,COLORS[e.color].b,0.18);
+        sfxAbsorb(e.color);enemies.splice(i,1);
+        if(absorb>=LEVELS[level].need)doLevelUp();
+      } else {
+        hp-=e.hp;score=Math.max(0,score-e.hp);playerR=Math.max(8,playerR-e.hp*0.9);
+        burst(player.x,player.y,'white',12);flash(180,30,30,0.45);sfxHit();enemies.splice(i,1);
+        if(hp<=0){hp=0;endGame();return;}
+      }
+    }
+    if(e.x<-80||e.y<-80||e.y>canvas.height+80)enemies.splice(i,1);
+  }
+}
+
+function doLevelUp(){
+  absorb=0;level=Math.min(level+1,LEVELS.length-1);
+  enemyInterval=Math.max(0.8,enemyInterval-0.18);
+  beatLen=Math.max(0.20,beatLen-0.014);
+  sfxLevelUp();showBanner(`LEVEL ${level+1} — ${LEVELS[level].name}`);updateUI();
+}
+
+/* ══════════════════════════════════════════
+   UI
+══════════════════════════════════════════ */
+function updateUI(pc){
+  document.getElementById('scoreVal').textContent=score;
+  document.getElementById('lvlVal').textContent=level+1;
+  document.getElementById('lvlName').textContent=LEVELS[level].name;
+  document.getElementById('absorbVal').textContent=absorb;
+  document.getElementById('absorbNeed').textContent=LEVELS[level].need<999?LEVELS[level].need:'∞';
+  const bar=document.getElementById('hpBar');
+  bar.innerHTML='<span style="font-size:11px;color:rgba(255,255,255,0.5);margin-right:4px;letter-spacing:1px;">HP &nbsp;</span>';
+  for(let i=0;i<15;i++){const d=document.createElement('div');d.style.cssText=`width:9px;height:9px;border-radius:50%;background:${i<hp?'#e74c3c':'rgba(255,255,255,0.12)'};transition:background 0.2s;`;bar.appendChild(d);}
+  if(pc){const c=COLORS[pc];document.getElementById('currentColorDot').style.background=rgb(c);document.getElementById('currentColorLabel').textContent=CNAMES[pc];}
+}
+
+function endGame(){
+  state='over';stopMusic();cancelAnimationFrame(frameId);
+  const ov=document.getElementById('msgOverlay');
+  ov.innerHTML=`<h1>GAME OVER</h1><div class="sub">ABSORBED BY THE VOID</div><div class="instructions"><p>Final Score: <strong>${score}</strong></p><p>Level Reached: ${level+1} — ${LEVELS[level].name}</p></div><button class="startBtn" id="startBtn">PLAY AGAIN</button>`;
+  ov.style.display='flex';
+  document.getElementById('startBtn').onclick=startGame;
+}
+
+function startGame(){
+  ensureAC();
+  document.getElementById('msgOverlay').style.display='none';
+  score=0;hp=15;level=0;absorb=0;playerR=22;
+  enemies=[];particles=[];scrollX=0;enemyTimer=0;enemyInterval=2.2;beatLen=0.34;
+  player.x=canvas.width*0.22;player.y=canvas.height*0.5;
+  initBg();state='play';lastTime=performance.now();
+  updateUI('white');
+  if(!musicMuted)startMusic();
+  loop(lastTime);
+}
+
+/* ══════════════════════════════════════════
+   GAME LOOP
+══════════════════════════════════════════ */
+function loop(now){
+  if(state!=='play')return;
+  const dt=Math.min((now-lastTime)/1000,0.05);lastTime=now;
+  scrollX+=LEVELS[level].speed*60*dt;
+
+  const spd=155+LEVELS[level].speed*22;
+  let mx=0,my=0;
+  if(keysDown['ArrowLeft'])mx-=1;if(keysDown['ArrowRight'])mx+=1;
+  if(keysDown['ArrowUp'])my-=1;if(keysDown['ArrowDown'])my+=1;
+  mx+=joyMove.x;my+=joyMove.y;
+  const mag=Math.sqrt(mx*mx+my*my);if(mag>1){mx/=mag;my/=mag;}
+
+  const bottomGap=isTouchDevice()?175:90;
+  player.x=Math.max(playerR,Math.min(canvas.width-playerR,player.x+mx*spd*dt));
+  player.y=Math.max(playerR,Math.min(canvas.height-bottomGap-playerR,player.y+my*spd*dt));
+
+  const pc=getPlayerColor();
+  enemyTimer+=dt;if(enemyTimer>enemyInterval){spawnEnemy();enemyTimer=0;}
+  enemies.forEach(e=>{e.x+=e.vx;e.y+=e.vy;e.angle+=e.angV;});
+  particles=particles.filter(p=>p.life>0.02);
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.06;p.life-=dt*1.9;p.r*=0.97;});
+  checkCollisions(pc);
+  drawBg(LEVELS[level].bg===1);
+  enemies.forEach(drawEnemy);
+  drawParticles();drawPlayer(pc);updateUI(pc);
+  frameId=requestAnimationFrame(loop);
+}
+
+/* ══════════════════════════════════════════
+   KEYBOARD INPUT
+══════════════════════════════════════════ */
+document.getElementById('startBtn').onclick=startGame;
+
+document.addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+  if(!keysDown[e.key]){
+    keysDown[e.key]=true;
+    const k=e.key==='q'||e.key==='Q'?'q':e.key==='w'||e.key==='W'?'w':e.key==='e'||e.key==='E'?'e':e.key;
+    const el=document.getElementById(KEY_ELS[k]);if(el)el.classList.add('active');
+  }
+});
+document.addEventListener('keyup',e=>{
+  keysDown[e.key]=false;
+  const k=e.key==='q'||e.key==='Q'?'q':e.key==='w'||e.key==='W'?'w':e.key==='e'||e.key==='E'?'e':e.key;
+  const el=document.getElementById(KEY_ELS[k]);if(el)el.classList.remove('active');
+});
+
+setupTouch();
+</script>
+</body>
+</html>

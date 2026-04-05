@@ -14,24 +14,34 @@ canvas { display:block; width:100%; height:100%; }
 #levelBadge { position:absolute; top:14px; right:14px; color:#fff; font-size:13px; text-align:right; letter-spacing:1px; text-shadow:0 0 8px rgba(255,255,255,0.4); }
 #hpBar { position:absolute; top:40px; left:14px; display:flex; gap:4px; align-items:center; }
 #absorbBar { position:absolute; top:60px; left:14px; font-size:11px; color:rgba(255,255,255,0.55); letter-spacing:1px; }
-#colorIndicator { position:absolute; bottom:175px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:7px 16px; pointer-events:none; }
+#colorIndicator { position:absolute; bottom:225px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:7px 16px; pointer-events:none; }
 #currentColorDot { width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,0.5); transition:background 0.1s; }
 #currentColorLabel { font-size:11px; color:rgba(255,255,255,0.7); letter-spacing:2px; }
 #muteBtn { position:absolute; top:14px; left:50%; transform:translateX(-50%); pointer-events:all; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.2); border-radius:20px; color:rgba(255,255,255,0.6); font-family:'Courier New',monospace; font-size:11px; letter-spacing:2px; padding:5px 14px; cursor:pointer; transition:background 0.15s; }
 #muteBtn:hover { background:rgba(255,255,255,0.15); }
 
 /* ── Touch Controls ── */
-#touchControls { position:absolute; bottom:0; left:0; width:100%; height:165px; display:none; background:linear-gradient(transparent,rgba(0,0,0,0.55)); }
-#joystickZone { position:absolute; bottom:20px; left:24px; width:130px; height:130px; }
+#touchControls { position:absolute; bottom:0; left:0; width:100%; height:215px; display:none; background:linear-gradient(transparent,rgba(0,0,0,0.65)); }
+#joystickZone { position:absolute; bottom:48px; left:24px; width:140px; height:140px; }
 #joystickBase { position:absolute; inset:0; border-radius:50%; background:rgba(255,255,255,0.07); border:1.5px solid rgba(255,255,255,0.2); }
-#joystickThumb { position:absolute; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,0.25); border:2px solid rgba(255,255,255,0.55); left:40px; top:40px; }
-#colorBtns { position:absolute; bottom:20px; right:24px; display:flex; gap:14px; }
-.tcBtn { width:74px; height:74px; border-radius:50%; border:2.5px solid rgba(255,255,255,0.3); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:19px; font-weight:bold; color:#fff; letter-spacing:1px; user-select:none; cursor:pointer; -webkit-user-select:none; }
-.tcBtn span { font-size:9px; letter-spacing:2px; opacity:0.6; margin-top:2px; }
-.tcBtn.active { filter:brightness(1.4); transform:scale(0.91); }
-#tcR { background:rgba(220,50,47,0.38); border-color:rgba(220,50,47,0.75); }
-#tcY { background:rgba(220,180,20,0.38); border-color:rgba(220,180,20,0.75); }
-#tcB { background:rgba(41,128,185,0.38); border-color:rgba(41,128,185,0.75); }
+#joystickThumb { position:absolute; width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.25); border:2px solid rgba(255,255,255,0.55); left:44px; top:44px; }
+
+/* Color panel: stacked layout — mix preview on top, three big buttons below */
+#colorPanel { position:absolute; bottom:38px; right:18px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+#mixPreview { width:148px; height:36px; border-radius:20px; background:rgba(255,255,255,0.08); border:1.5px solid rgba(255,255,255,0.18); display:flex; align-items:center; justify-content:center; gap:8px; }
+#mixDot { width:22px; height:22px; border-radius:50%; border:2px solid rgba(255,255,255,0.5); background:#fff; transition:background 0.12s; flex-shrink:0; }
+#mixLabel { font-size:10px; letter-spacing:2px; color:rgba(255,255,255,0.7); }
+#colorBtns { display:flex; gap:12px; }
+.tcBtn { width:70px; height:70px; border-radius:50%; border:3px solid rgba(255,255,255,0.3); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:18px; font-weight:bold; color:#fff; letter-spacing:1px; user-select:none; cursor:pointer; -webkit-user-select:none; transition:transform 0.1s, filter 0.1s, border-color 0.12s, box-shadow 0.12s; }
+.tcBtn span { font-size:9px; letter-spacing:2px; opacity:0.65; margin-top:2px; }
+.tcBtn.active { filter:brightness(1.55); transform:scale(0.93); box-shadow:0 0 18px 4px currentColor; }
+#tcR { background:rgba(220,50,47,0.38); border-color:rgba(220,50,47,0.75); color:rgb(255,100,95); }
+#tcY { background:rgba(220,180,20,0.38); border-color:rgba(220,180,20,0.75); color:rgb(255,220,60); }
+#tcB { background:rgba(41,128,185,0.38); border-color:rgba(41,128,185,0.75); color:rgb(80,170,240); }
+/* Latch ring indicator — glows when latched */
+#tcR.active { border-color:rgba(255,100,95,1); }
+#tcY.active { border-color:rgba(255,220,60,1); }
+#tcB.active { border-color:rgba(80,170,240,1); }
 
 /* ── Desktop key hints ── */
 #keyHints { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
@@ -82,16 +92,23 @@ canvas { display:block; width:100%; height:100%; }
     </div>
   </div>
 
-  <!-- Touch controls: joystick left, color buttons right -->
+  <!-- Touch controls: joystick left, color panel right -->
   <div id="touchControls">
     <div id="joystickZone">
       <div id="joystickBase"></div>
       <div id="joystickThumb"></div>
     </div>
-    <div id="colorBtns">
-      <div class="tcBtn" id="tcR">Q<span>RED</span></div>
-      <div class="tcBtn" id="tcY">W<span>YEL</span></div>
-      <div class="tcBtn" id="tcB">E<span>BLU</span></div>
+    <!-- Color panel: mix preview strip + 3 latch buttons -->
+    <div id="colorPanel">
+      <div id="mixPreview">
+        <div id="mixDot"></div>
+        <div id="mixLabel">WHITE</div>
+      </div>
+      <div id="colorBtns">
+        <div class="tcBtn" id="tcR">R<span>RED</span></div>
+        <div class="tcBtn" id="tcY">Y<span>YEL</span></div>
+        <div class="tcBtn" id="tcB">B<span>BLU</span></div>
+      </div>
     </div>
   </div>
 
@@ -103,7 +120,7 @@ canvas { display:block; width:100%; height:100%; }
     <div class="sub">CAMOUFLAGE TO SURVIVE</div>
     <div class="instructions">
       <p>Match your color to absorb enemies.<br>Wrong color = shrink. Zero HP = game over.</p>
-      <p><strong>Q</strong> = Red &nbsp;|&nbsp; <strong>W</strong> = Yellow &nbsp;|&nbsp; <strong>E</strong> = Blue<br>Hold two to mix colors.</p>
+      <p><strong>Q</strong> = Red &nbsp;|&nbsp; <strong>W</strong> = Yellow &nbsp;|&nbsp; <strong>E</strong> = Blue<br>Hold two to mix colors. <em style="opacity:.5;font-size:11px;">(Touch: tap to toggle, mix auto-shows)</em></p>
       <div class="mix">Q+W = Orange &nbsp;|&nbsp; Q+E = Purple &nbsp;|&nbsp; W+E = Green</div>
       <p>Arrow keys / joystick to move.</p>
     </div>
@@ -312,29 +329,50 @@ function setupTouch(){
     for(const t of e.changedTouches){
       if(t.identifier===joyTouchId){
         joyActive=false;joyTouchId=null;joyMove={x:0,y:0};
-        JOYTHUMB.style.left='40px';JOYTHUMB.style.top='40px';break;
+        JOYTHUMB.style.left='44px';JOYTHUMB.style.top='44px';break;
       }
     }
   };
   document.addEventListener('touchend',resetJoy);
   document.addEventListener('touchcancel',resetJoy);
 
-  // Color buttons
+  // ── Latch-toggle color buttons ──
+  // Tap once = latch ON (stays active), tap again = latch OFF.
+  // This means you never need to hold two fingers at once to mix —
+  // just tap R then tap B and you get purple automatically.
+  function updateMixPreview(){
+    const pc=getPlayerColor();
+    const c=COLORS[pc];
+    const dot=document.getElementById('mixDot');
+    const lbl=document.getElementById('mixLabel');
+    if(dot){dot.style.background=rgb(c);}
+    if(lbl){lbl.textContent=CNAMES[pc];}
+  }
+
   [['tcR','q'],['tcY','w'],['tcB','e']].forEach(([id,k])=>{
     const el=document.getElementById(id);
+    // touchstart: toggle the latch state
     el.addEventListener('touchstart',e=>{
       e.preventDefault();e.stopPropagation();
-      keysDown[k]=true;el.classList.add('active');
-      const ki=document.getElementById(KEY_ELS[k]);if(ki)ki.classList.add('active');
+      const wasActive=keysDown[k];
+      keysDown[k]=!wasActive;
+      if(keysDown[k]){
+        el.classList.add('active');
+        const ki=document.getElementById(KEY_ELS[k]);if(ki)ki.classList.add('active');
+      } else {
+        el.classList.remove('active');
+        const ki=document.getElementById(KEY_ELS[k]);if(ki)ki.classList.remove('active');
+      }
+      updateMixPreview();
     },{passive:false});
-    const up=e=>{
-      e.preventDefault();
-      keysDown[k]=false;el.classList.remove('active');
-      const ki=document.getElementById(KEY_ELS[k]);if(ki)ki.classList.remove('active');
-    };
-    el.addEventListener('touchend',up,{passive:false});
-    el.addEventListener('touchcancel',up,{passive:false});
   });
+
+  // Keep mix preview in sync during gameplay
+  const _origUpdateUI=updateUI;
+  // Patch updateUI to also refresh the mix preview on touch
+  const origUpdateUI=window.updateUI||updateUI;
+  // We'll just hook into requestAnimationFrame via a periodic check
+  setInterval(updateMixPreview,100);
 }
 
 /* ══════════════════════════════════════════
@@ -507,6 +545,11 @@ function startGame(){
   document.getElementById('msgOverlay').style.display='none';
   score=0;hp=15;level=0;absorb=0;playerR=22;
   enemies=[];particles=[];scrollX=0;enemyTimer=0;enemyInterval=2.2;beatLen=0.34;
+  // Reset latch-toggle color buttons
+  ['q','w','e'].forEach(k=>{keysDown[k]=false;});
+  [['tcR','q'],['tcY','w'],['tcB','e']].forEach(([id,k])=>{
+    const el=document.getElementById(id);if(el)el.classList.remove('active');
+  });
   player.x=canvas.width*0.22;player.y=canvas.height*0.5;
   initBg();state='play';lastTime=performance.now();
   updateUI('white');
@@ -529,7 +572,7 @@ function loop(now){
   mx+=joyMove.x;my+=joyMove.y;
   const mag=Math.sqrt(mx*mx+my*my);if(mag>1){mx/=mag;my/=mag;}
 
-  const bottomGap=isTouchDevice()?175:90;
+  const bottomGap=isTouchDevice()?225:90;
   player.x=Math.max(playerR,Math.min(canvas.width-playerR,player.x+mx*spd*dt));
   player.y=Math.max(playerR,Math.min(canvas.height-bottomGap-playerR,player.y+my*spd*dt));
 
